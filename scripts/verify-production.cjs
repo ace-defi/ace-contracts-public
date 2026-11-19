@@ -7,7 +7,8 @@ const { Interface, defaultAbiCoder } = require("@ethersproject/abi");
 const { keccak256 } = require("@ethersproject/keccak256");
 
 const root = path.resolve(__dirname, "..");
-const manifest = require("../deployments/hyperevm-20261113.json");
+const manifestFile = "deployments/hyperevm-20261119.json";
+const manifest = require(path.join(root, manifestFile));
 const endpoint = process.env.HYPEREVM_RPC_URL || "https://rpc.hyperliquid.xyz/evm";
 const offline = process.argv.includes("--offline");
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -46,6 +47,7 @@ function variableNames(build) {
 }
 
 async function main() {
+  assert(Object.hasOwn(manifest.contracts, manifest.activeFacetRecord), "Missing active facet record");
   for (const [file, expected] of Object.entries(manifest.sourceSha256)) {
     const relative = file.startsWith("@") ? `node_modules/${file}` : file;
     assert.equal(sha256(fs.readFileSync(path.join(root, relative))), expected, file);
@@ -58,15 +60,19 @@ async function main() {
     assert(age >= -30 && age <= 120, "RPC head is stale or in the future");
   }
   const report = {
-    checkedAt: new Date().toISOString(), chainId: manifest.chainId,
+    checkedAt: new Date().toISOString(), chainId: manifest.chainId, manifest: manifestFile,
     mode: offline ? "offline-build-only" : "build-and-chain",
     rpcHost: offline ? null : new URL(endpoint).hostname,
     block: head ? { number: Number(BigInt(head.number)), hash: head.hash, timestamp: Number(BigInt(head.timestamp)) } : null,
     contracts: {},
   };
-  for (const [name, expected] of Object.entries(manifest.contracts)) {
+  for (const [deploymentName, expected] of Object.entries(manifest.contracts)) {
+    const name = expected.contractName || deploymentName;
+    const activeFacet = deploymentName === manifest.activeFacetRecord;
     const artifactDir = path.join(root, "artifacts", expected.sourceName);
     const artifact = read(path.join(artifactDir, `${name}.json`));
+    assert.equal(artifact.contractName, name);
+    assert.equal(artifact.sourceName, expected.sourceName);
     const debug = read(path.join(artifactDir, `${name}.dbg.json`));
     const build = read(path.resolve(artifactDir, debug.buildInfo));
     assert.equal(build.solcLongVersion, manifest.compiler.version);
@@ -100,7 +106,7 @@ async function main() {
     assert.deepEqual([...used].sort(), Object.keys(expected.immutables).sort());
     assert.equal(runtime.length, expected.runtimeBytes);
     sameHex(keccak256(runtime), expected.runtimeCodeHash, `${name} full runtime`);
-    if (name === "GovernedScheduledMarketJudgeFacet") {
+    if (activeFacet) {
       const imm = expected.immutables;
       const bindings = keccak256(defaultAbiCoder.encode(
         ["uint256", "address", "address", "address", "address"],
@@ -120,7 +126,7 @@ async function main() {
       sameHex(receipt.blockHash, expected.blockHash, "Creation block hash");
       const code = await rpc("eth_getCode", [expected.address, head.number]);
       sameHex(code, `0x${runtime.toString("hex")}`, `${name} full deployed bytes`);
-      if (name === "GovernedScheduledMarketJudgeFacet") {
+      if (activeFacet) {
         const loupe = new Interface(["function facetFunctionSelectors(address) view returns (bytes4[])"]);
         const data = loupe.encodeFunctionData("facetFunctionSelectors", [expected.address]);
         const raw = await rpc("eth_call", [{ to: manifest.judge, data }, head.number]);
@@ -136,7 +142,11 @@ async function main() {
         report.facetSelectorCount = installed.length;
       }
     }
-    report.contracts[name] = { address: expected.address, runtimeBytes: runtime.length, runtimeCodeHash: keccak256(runtime), passed: true };
+    report.contracts[deploymentName] = {
+      contractName: name, sourceName: expected.sourceName, address: expected.address,
+      creationDataHash: keccak256(creation), runtimeTemplateHash: keccak256(artifact.deployedBytecode),
+      runtimeBytes: runtime.length, runtimeCodeHash: keccak256(runtime), passed: true,
+    };
   }
   if (!offline) {
     const receipt = await rpc("eth_getTransactionReceipt", [manifest.upgrade.hash]);

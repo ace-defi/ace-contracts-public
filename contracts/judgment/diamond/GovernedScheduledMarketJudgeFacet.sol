@@ -40,12 +40,18 @@ contract GovernedScheduledMarketJudgeFacet is GovernedSharedMarketJudgeFacet {
         JudgeEconomics storage economics
     ) internal view override returns (uint16, uint16, uint16) {
         return
-            seedPolicy.weightsFor(
+            _seedPolicyFor(market).weightsFor(
                 market,
                 startTime,
                 economics.startUpPoolBps,
                 economics.startDownPoolBps,
                 economics.startTiePoolBps
             );
+    }
+
+    function _seedPolicyFor(
+        bytes32
+    ) internal view virtual returns (ScheduledTieSeedPolicy) {
+        return seedPolicy;
     }
 }

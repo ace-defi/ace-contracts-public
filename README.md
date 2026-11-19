@@ -3,9 +3,10 @@
 Production contract sources for ACE V5 and its bound Lucky Draw V3 instances
 on HyperEVM mainnet (chain ID **999**).
 
-The active Judge facet adds New York session and exchange-calendar TIE seed
-weights, activated on **2026-11-13**. It retains the 2026-10-23 refund principal
-cap fix. Existing Vaults, Controllers, and Lucky Draw instances were not replaced.
+The active Judge facet adds a separate BTC session policy, activated on
+**2026-11-19**, while retaining HYPE's New York session/calendar policy and the
+2026-10-23 refund principal cap fix. Existing Vaults, Controllers, and Lucky Draw
+instances were not replaced.
 
 ## Scope
 
@@ -48,9 +49,9 @@ restrict source use under the license.
 
 ### Bytecode reproduction
 
-The clean build reproduces the active `GovernedScheduledMarketJudgeFacet` and
-`ScheduledTieSeedPolicy` creation bytecode and runtime templates. The public
-[release manifest](deployments/hyperevm-20261113.json) records constructor
+The clean build reproduces the active `GovernedBtcScheduledMarketJudgeFacet` and
+both BTC and HYPE `ScheduledTieSeedPolicy` instances. The public
+[release manifest](deployments/hyperevm-20261119.json) records constructor
 arguments, source hashes, creation transactions, and separate template/deployed
 runtime hashes. The verifier fills **only compiler-declared immutable locations**
 using the recorded address/market bindings, then compares every runtime byte,
@@ -74,12 +75,19 @@ against current routing.
 
 ### Public verification scope
 
-The source closure needed by the two November contracts is included here, with
+The source closure needed by the active facet and both policy instances is included here, with
 locked compiler/dependencies. The deployment build used a larger compiler input;
 unused private-project files are omitted, while **full bytecode equality is
 required**. Read-only verification tooling and public chain evidence are included;
 private operational records and credentials are not.
+The original release commit and full compiler-input digest are informational
+provenance. The public verifier checks the published source hashes, compiled
+source closure and deployed bytes; it does not reproduce the larger private input.
 
+The previous 2026-11-13 facet and its reproducible source tree are retained in
+[public commit f18c255](https://github.com/ace-defi/ace-contracts-public/tree/f18c2553955201fad293f51eac745e61a445817b).
+Use that commit for historical November 13 template reproduction; its online
+routing check describes the old facet and no longer matches the current diamond.
 The previous 2026-10-23 facet and its reproducible source tree are retained in
 [public commit 1c4cf74](https://github.com/ace-defi/ace-contracts-public/tree/1c4cf74ac4b3a8731df1d0921afacaa496259cc1).
 Its [verified compiler input](https://hyperevmscan.io/address/0x3aC098C03752e574BBA6C833455B20fB1413Db85#code)
@@ -99,23 +107,42 @@ facet; use the historical commit to reproduce the previous facet instance.
 | BTC/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0xAE11841D83Ab52E75475a5BB4aEbc067Bd23A307` |
 | ETH/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0x12E88b379bDFC8392fA604Db7eB428C7aeAD8E04` |
 | HYPE/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0xb484346156670BFaA82929A1680D957c71E15A97` |
-| Judge core facet | `GovernedScheduledMarketJudgeFacet` | `0xb4a815a0a2bC931fe57BE9a6B66D52Ed5Bd6B87c` |
-| Scheduled TIE seed policy | `ScheduledTieSeedPolicy` | `0x6fc0647d4E8b78c4b37256836F7db929388234a1` |
+| Judge core facet | `GovernedBtcScheduledMarketJudgeFacet` | `0x88796A4E9249BF245a38373De4A576e8b6c06bCF` |
+| BTC scheduled TIE seed policy | `ScheduledTieSeedPolicy` | `0x61cf3DE14f6b9cF59CB5e7517eC40eC2da02999e` |
+| HYPE scheduled TIE seed policy | `ScheduledTieSeedPolicy` | `0x6fc0647d4E8b78c4b37256836F7db929388234a1` |
 | Judge loupe facet | `SharedJudgmentDiamondLoupeFacet` | `0x36088D411D4b886408b0769DB96a268b34F8124a` |
 | Judge diamond | `GovernedSharedJudgmentDiamond` | `0xB050D2CA38B2200B0F76E315CbF8f8E85a3820D0` |
 | HYPE Lucky Draw | `AceLuckyDrawV3` | `0x92c4b052348808707A6Eb4D7aF493907B49951dF` |
 | USDC Lucky Draw | `AceLuckyDrawV3` | `0xF5a64530F37279659cfc678F0b7477b556c5BA9E` |
 
 Deployment transactions and current contract code can be inspected on
-[HyperEVMScan](https://hyperevmscan.io/). Both the
-[active facet](https://hyperevmscan.io/address/0xb4a815a0a2bC931fe57BE9a6B66D52Ed5Bd6B87c#code)
-and [Policy](https://hyperevmscan.io/address/0x6fc0647d4E8b78c4b37256836F7db929388234a1#code)
-passed full source verification (not a similar-match result). Independent
-readback of source contents, compiler settings and constructor arguments is in the
-[verification receipt](deployments/source-verification-20261113.json).
-The [bytecode check receipt](deployments/bytecode-verification-20261113.json)
-records the independently checked chain snapshot.
+[HyperEVMScan](https://hyperevmscan.io/). The
+[current bytecode check receipt](deployments/bytecode-verification-20261119.json)
+records exact creation/runtime verification and current diamond routing for the
+new facet and both policy instances. This publication does not claim explorer
+source verification for the new BTC facet or BTC policy. The
+[November 13 explorer receipt](deployments/source-verification-20261113.json)
+applies to the previous facet and the retained HYPE policy only.
 Source availability and source verification are not security guarantees.
+
+### BTC session policy upgrade, 2026-11-19
+
+The [executed upgrade](https://hyperevmscan.io/tx/0x440c118f0c4071044d0e02fe7d8a627641843ed4a60f6be596a23d76223d57a4)
+replaced the 55 Judge selectors and resumed rounds at block `51664236`
+(2026-11-19 07:43:58 UTC). The new facet runtime is **24,569 bytes**, hash
+`0xd308447540a3eb2f5f895a7c61d7411dbeb36fe47ee1cd495274b4dbfdf11f1a`.
+BTC has its own immutable market/policy binding; HYPE retains its existing policy.
+No initializer or storage migration was used.
+
+At activation, BTC TIE seed weights were **800 / 1000 / 2000** basis points for
+weekday core / weekday other / weekend or configured closure. The TIE payout
+rate was **80%**, UP/DOWN **95%**, and TIE threshold **1 bp**. These are seed-pool
+weights and payout parameters, not outcome probabilities or guaranteed quotes.
+BTC uses the same 2026–2028 NYSE date overrides and scheduled-start window
+**09:25–15:55 America/New_York** described below. These settings select weights;
+they do not restrict the market to exchange opening hours. HYPE's weights remain
+`750 / 937 / 937`. The manifest records activation values, not a claim that
+governance can never change them.
 
 ### Scheduled TIE seed upgrade, 2026-11-13
 
@@ -129,7 +156,8 @@ The Policy runtime is **3,841 bytes**, hash
 
 The Policy is bound to the existing HYPE/USD market
 `0xbdb01e59906dc12af7442d9557d2c3e8b193fea6c1c02f25f87c34cf29b4edc4`
-and the deployed GovernanceHub. Other markets retain their configured seed weights.
+and the deployed GovernanceHub. Before the November 19 upgrade, other markets
+retained their configured seed weights.
 New rounds snapshot weights from their **scheduled start**, not transaction arrival
 time; existing rounds keep their snapshots. Settlement and claims do not call the
 Policy. Governance can update the recurring weights, same-day core window, and
@@ -156,6 +184,7 @@ configuration; later governance can change it.
 
 | Component | Previous address | Source snapshot |
 | --- | --- | --- |
+| Judge core facet, 2026-11-13 | `0xb4a815a0a2bC931fe57BE9a6B66D52Ed5Bd6B87c` | [f18c255](https://github.com/ace-defi/ace-contracts-public/tree/f18c2553955201fad293f51eac745e61a445817b) |
 | Judge core facet, 2026-10-23 | `0x3aC098C03752e574BBA6C833455B20fB1413Db85` | [1c4cf74](https://github.com/ace-defi/ace-contracts-public/tree/1c4cf74ac4b3a8731df1d0921afacaa496259cc1) |
 
 ### Refund principal cap upgrade, 2026-10-23

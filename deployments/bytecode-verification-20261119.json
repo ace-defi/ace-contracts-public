@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-11-19T08:13:56.189Z",
+  "chainId": 999,
+  "manifest": "deployments/hyperevm-20261119.json",
+  "mode": "build-and-chain",
+  "rpcHost": "rpc.hyperliquid.xyz",
+  "block": {
+    "number": 51666063,
+    "hash": "0x9f0bde5014075ed4f1e33ac609320f9306fac92726d120ecbb5396a34317a59b",
+    "timestamp": 1795076035
+  },
+  "contracts": {
+    "GovernedBtcScheduledMarketJudgeFacet": {
+      "contractName": "GovernedBtcScheduledMarketJudgeFacet",
+      "sourceName": "contracts/judgment/diamond/GovernedBtcScheduledMarketJudgeFacet.sol",
+      "address": "0x88796A4E9249BF245a38373De4A576e8b6c06bCF",
+      "creationDataHash": "0x3a05f3f707eed435660bcafca966270bb2607c331cd03ba8d3c75d1497156bb5",
+      "runtimeTemplateHash": "0xb366646840528960b37f5c51ebf599effca9f745c2b667eced992c9a7f30f1d5",
+      "runtimeBytes": 24569,
+      "runtimeCodeHash": "0xd308447540a3eb2f5f895a7c61d7411dbeb36fe47ee1cd495274b4dbfdf11f1a",
+      "passed": true
+    },
+    "BTCScheduledTieSeedPolicy": {
+      "contractName": "ScheduledTieSeedPolicy",
+      "sourceName": "contracts/judgment/ScheduledTieSeedPolicy.sol",
+      "address": "0x61cf3DE14f6b9cF59CB5e7517eC40eC2da02999e",
+      "creationDataHash": "0x608a4815abedfbd8c7316b12df2e5c43b4cefe886e5ee603419dc04810a40c57",
+      "runtimeTemplateHash": "0x60e8a121587e83b70e389faa7adff04e6488456cf8cf60b4acfa8ab1f9d14e17",
+      "runtimeBytes": 3841,
+      "runtimeCodeHash": "0xf6ec384471583eb867185fb00c1c9d98e8d3bb17ff27a6aff925d67e8ca22747",
+      "passed": true
+    },
+    "HYPEScheduledTieSeedPolicy": {
+      "contractName": "ScheduledTieSeedPolicy",
+      "sourceName": "contracts/judgment/ScheduledTieSeedPolicy.sol",
+      "address": "0x6fc0647d4E8b78c4b37256836F7db929388234a1",
+      "creationDataHash": "0xf423ae0166bdacee9f182df57284ed5fd008a3d107357d12cad814d88b248e2f",
+      "runtimeTemplateHash": "0x60e8a121587e83b70e389faa7adff04e6488456cf8cf60b4acfa8ab1f9d14e17",
+      "runtimeBytes": 3841,
+      "runtimeCodeHash": "0x907204247a3787126ff26618ff3c079b58ca561e5a201ba9b0d32e56396e9c47",
+      "passed": true
+    }
+  },
+  "facetSelectorCount": 55,
+  "passed": true
+}
