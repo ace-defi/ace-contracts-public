@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-12-11T14:44:43.662Z",
+  "chainId": 999,
+  "manifest": "deployments/hyperevm-20261211.json",
+  "mode": "build-and-chain",
+  "rpcHost": "hyperliquid.drpc.org",
+  "block": {
+    "number": 53622212,
+    "hash": "0x0eb37da266f5b468a70fd988c1c102f25ba84d1bb77cc86540eee545dcd073d4",
+    "timestamp": 1797000283
+  },
+  "contracts": {
+    "GovernedBtcSessionPayoutMarketJudgeFacet": {
+      "contractName": "GovernedBtcSessionPayoutMarketJudgeFacet",
+      "sourceName": "contracts/judgment/diamond/GovernedBtcSessionPayoutMarketJudgeFacet.sol",
+      "address": "0x6b8Cac3e907737BFf3e3C61ca48EB700A68C7202",
+      "creationDataHash": "0xfd73945fb14d411b7b364e781748e1ed9c1495faf6fcb55b7f6d59d67b5fa17f",
+      "runtimeTemplateHash": "0x298550cb91715a8df8d88f6d304f930825eb18c29ff61e964d64ffed16d58f5c",
+      "runtimeBytes": 24360,
+      "runtimeCodeHash": "0xac74094cc0a6aec2aaf97ced4bd8ae72f95810f8cfb4258a019ccebce94fbb61",
+      "passed": true
+    },
+    "SessionPayoutPolicy_HYPE": {
+      "contractName": "SessionPayoutPolicy",
+      "sourceName": "contracts/judgment/SessionPayoutPolicy.sol",
+      "address": "0xf78b647879cE5edAe11143a118D61442C8b6359f",
+      "creationDataHash": "0xd95964e9d19077608d52996330acb985779d5f8db4c2d7f566fbce1f35194099",
+      "runtimeTemplateHash": "0x84a89916579cb6f2150e126beb6c0693f48f3f29e243d5e0061943fdef7474e9",
+      "runtimeBytes": 5680,
+      "runtimeCodeHash": "0x2bd93852d48860af968c82cf08287782c2f971e90c607ec676122dde8dc62da5",
+      "passed": true
+    },
+    "SessionPayoutPolicy_BTC": {
+      "contractName": "SessionPayoutPolicy",
+      "sourceName": "contracts/judgment/SessionPayoutPolicy.sol",
+      "address": "0xc53cf3750C6ABcBaC5c49704fE80f01625b41888",
+      "creationDataHash": "0x08b640186d6c6079a1a365d0eaa8891e7cd6c54bccb7d4a24cf19d0c63299371",
+      "runtimeTemplateHash": "0x84a89916579cb6f2150e126beb6c0693f48f3f29e243d5e0061943fdef7474e9",
+      "runtimeBytes": 5680,
+      "runtimeCodeHash": "0x7f27bf5e76c364d3511093f42be7efed61765ec4cf36e6ac553cce5c9bdec45a",
+      "passed": true
+    },
+    "PrivateGameFacetV2": {
+      "contractName": "PrivateGameFacetV2",
+      "sourceName": "contracts/game/PrivateGameFacetV2.sol",
+      "address": "0xd2B49afBea9df7564c49481Bf082d80d07ee2cFa",
+      "creationDataHash": "0x019f62fadd680d33499e96913c8e92a638ac14315349bba800da6e28db32616d",
+      "runtimeTemplateHash": "0xc6e3f2791a7244085a67ddb8f4c8ce83309f994ac510ac1ee1641cc4ae180c54",
+      "runtimeBytes": 13020,
+      "runtimeCodeHash": "0x0bcc3ceb8f02732398cc63ca3f0905f5e72350beb297c0f2a6ae5972aca198ed",
+      "passed": true
+    }
+  },
+  "facetSelectorCounts": {
+    "GovernedBtcSessionPayoutMarketJudgeFacet": 55,
+    "PrivateGameFacetV2": 16
+  },
+  "passed": true
+}

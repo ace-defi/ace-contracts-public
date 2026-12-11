@@ -5,9 +5,10 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { Interface, defaultAbiCoder } = require("@ethersproject/abi");
 const { keccak256 } = require("@ethersproject/keccak256");
+const { getCreate2Address } = require("@ethersproject/address");
 
 const root = path.resolve(__dirname, "..");
-const manifestFile = "deployments/hyperevm-20261119.json";
+const manifestFile = "deployments/hyperevm-20261211.json";
 const manifest = require(path.join(root, manifestFile));
 const endpoint = process.env.HYPEREVM_RPC_URL || "https://rpc.hyperliquid.xyz/evm";
 const offline = process.argv.includes("--offline");
@@ -47,7 +48,8 @@ function variableNames(build) {
 }
 
 async function main() {
-  assert(Object.hasOwn(manifest.contracts, manifest.activeFacetRecord), "Missing active facet record");
+  const activeFacets = manifest.activeFacetRecords || [manifest.activeFacetRecord];
+  assert(activeFacets.every((name) => Object.hasOwn(manifest.contracts, name)), "Missing active facet record");
   for (const [file, expected] of Object.entries(manifest.sourceSha256)) {
     const relative = file.startsWith("@") ? `node_modules/${file}` : file;
     assert.equal(sha256(fs.readFileSync(path.join(root, relative))), expected, file);
@@ -68,7 +70,7 @@ async function main() {
   };
   for (const [deploymentName, expected] of Object.entries(manifest.contracts)) {
     const name = expected.contractName || deploymentName;
-    const activeFacet = deploymentName === manifest.activeFacetRecord;
+    const activeFacet = activeFacets.includes(deploymentName);
     const artifactDir = path.join(root, "artifacts", expected.sourceName);
     const artifact = read(path.join(artifactDir, `${name}.json`));
     assert.equal(artifact.contractName, name);
@@ -88,6 +90,9 @@ async function main() {
     const creation = artifact.bytecode + iface.encodeDeploy(expected.constructorArgs).slice(2);
     sameHex(keccak256(artifact.bytecode), expected.creationBytecodeHash, `${name} creation template`);
     sameHex(keccak256(creation), expected.creationDataHash, `${name} constructor input`);
+    if (expected.creationKind === "create2") {
+      sameHex(getCreate2Address(expected.factory, expected.salt, keccak256(creation)), expected.address, `${name} CREATE2 address`);
+    }
     sameHex(keccak256(artifact.deployedBytecode), expected.runtimeTemplateHash, `${name} runtime template`);
     const runtime = Buffer.from(artifact.deployedBytecode.slice(2), "hex");
     const names = variableNames(build);
@@ -110,18 +115,29 @@ async function main() {
       const imm = expected.immutables;
       const bindings = keccak256(defaultAbiCoder.encode(
         ["uint256", "address", "address", "address", "address"],
-        [manifest.chainId, imm.nativeController, imm.usdcController, imm.nativeVault, imm.usdcVault],
+        expected.controllerBindings || [manifest.chainId, imm.nativeController, imm.usdcController, imm.nativeVault, imm.usdcVault],
       ));
       sameHex(bindings, imm.bindingsHash, "Controller/Vault bindings");
+    }
+    const compiledSelectors = Object.keys(iface.functions).map((signature) => iface.getSighash(signature));
+    if (expected.facetSelectors) {
+      assert.equal(new Set(expected.facetSelectors).size, expected.facetSelectors.length, "Duplicate facet selector");
+      assert(expected.facetSelectors.every((selector) => compiledSelectors.includes(selector)), "Facet selector absent from compiled ABI");
     }
     if (!offline) {
       const tx = await rpc("eth_getTransactionByHash", [expected.transactionHash]);
       const receipt = await rpc("eth_getTransactionReceipt", [expected.transactionHash]);
       sameHex(tx.hash, expected.transactionHash, "Creation transaction hash");
-      assert.equal(tx.to, null, "Expected direct CREATE deployment");
-      sameHex(tx.input, creation, `${name} mined creation input`);
+      if (expected.creationKind === "create2") {
+        sameHex(tx.to, expected.factory, "CREATE2 factory");
+        sameHex(tx.input, expected.salt + creation.slice(2), `${name} mined factory input`);
+        assert.equal(receipt.contractAddress, null, "Expected factory call receipt");
+      } else {
+        assert.equal(tx.to, null, "Expected direct CREATE deployment");
+        sameHex(tx.input, creation, `${name} mined creation input`);
+        sameHex(receipt.contractAddress, expected.address, "Created address");
+      }
       assert.equal(Number(BigInt(receipt.status)), 1);
-      sameHex(receipt.contractAddress, expected.address, "Created address");
       assert.equal(Number(BigInt(receipt.blockNumber)), expected.blockNumber);
       sameHex(receipt.blockHash, expected.blockHash, "Creation block hash");
       const code = await rpc("eth_getCode", [expected.address, head.number]);
@@ -133,13 +149,15 @@ async function main() {
         const installed = [...loupe.decodeFunctionResult("facetFunctionSelectors", raw)[0]].sort();
         // Deployment exposes this binding getter on the facet itself, not the diamond.
         const facetOnly = iface.getSighash("sharedControllerBindingsHash()");
-        const selectors = Object.keys(iface.functions).map((signature) => iface.getSighash(signature))
+        const selectors = compiledSelectors
           .filter((selector) => selector !== facetOnly).sort();
-        assert.deepEqual(installed, [...manifest.facetSelectors].sort(), "Active Diamond selector set");
-        assert.deepEqual(installed, selectors, "Compiled ABI selector set");
+        const expectedSelectors = expected.facetSelectors || manifest.facetSelectors;
+        assert.deepEqual(installed, [...expectedSelectors].sort(), "Active Diamond selector set");
+        if (!expected.facetSelectors) assert.deepEqual(installed, selectors, "Compiled ABI selector set");
         const bindingResult = await rpc("eth_call", [{ to: expected.address, data: facetOnly }, head.number]);
         sameHex(bindingResult, expected.immutables.bindingsHash, "Facet-only bindings getter");
-        report.facetSelectorCount = installed.length;
+        report.facetSelectorCounts ||= {};
+        report.facetSelectorCounts[deploymentName] = installed.length;
       }
     }
     report.contracts[deploymentName] = {

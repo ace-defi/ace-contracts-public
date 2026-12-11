@@ -500,14 +500,7 @@ abstract contract SharedMarketJudgeCore is AccessControl, ReentrancyGuard {
         round.started = true;
         round.nativeCapacity = nativeCapacity;
         round.usdcCapacity = usdcCapacity;
-        round.tieThresholdBp = market.economics.tieThresholdBp;
-        round.upDownPayoutRateBps = market.economics.upDownPayoutRateBps;
-        round.tiePayoutRateBps = market.economics.tiePayoutRateBps;
-        (
-            round.startUpPoolBps,
-            round.startDownPoolBps,
-            round.startTiePoolBps
-        ) = _roundSeedWeights(marketId, startTime_, market.economics);
+        _snapshotRoundSessionEconomics(marketId, startTime_, market.economics, round);
         uint16 seedBps = marketSeedBps[marketId];
         (
             uint256 nativeSeedUsd,
@@ -653,6 +646,7 @@ abstract contract SharedMarketJudgeCore is AccessControl, ReentrancyGuard {
         );
 
         judgmentId = nextJudgmentId;
+        _checkJudgmentIdNamespace(judgmentId);
         nextJudgmentId += 1;
         judgments[judgmentId] = MarketJudgment({
             marketId: marketId,
@@ -1248,16 +1242,27 @@ abstract contract SharedMarketJudgeCore is AccessControl, ReentrancyGuard {
 
     /// @dev A function-only extension point: never add base storage before the
     /// deployed facet's Initializable fields. Old rounds use their own snapshot.
+    function _checkJudgmentIdNamespace(uint256) internal pure virtual {}
+
+    function _snapshotRoundSessionEconomics(
+        bytes32 market,
+        uint256 startTime,
+        JudgeEconomics storage economics,
+        MarketRound storage round
+    ) internal virtual {
+        round.tieThresholdBp = economics.tieThresholdBp;
+        round.upDownPayoutRateBps = economics.upDownPayoutRateBps;
+        round.tiePayoutRateBps = economics.tiePayoutRateBps;
+        (round.startUpPoolBps, round.startDownPoolBps, round.startTiePoolBps) =
+            _roundSeedWeights(market, startTime, economics);
+    }
+
     function _roundSeedWeights(
         bytes32,
         uint256,
         JudgeEconomics storage economics
     ) internal view virtual returns (uint16, uint16, uint16) {
-        return (
-            economics.startUpPoolBps,
-            economics.startDownPoolBps,
-            economics.startTiePoolBps
-        );
+        return (economics.startUpPoolBps, economics.startDownPoolBps, economics.startTiePoolBps);
     }
 
     function _usesSharedAssetOdds() internal pure virtual returns (bool) {

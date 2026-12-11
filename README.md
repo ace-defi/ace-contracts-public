@@ -3,17 +3,17 @@
 Production contract sources for ACE V5 and its bound Lucky Draw V3 instances
 on HyperEVM mainnet (chain ID **999**).
 
-The active Judge facet adds a separate BTC session policy, activated on
-**2026-11-19**, while retaining HYPE's New York session/calendar policy and the
-2026-10-23 refund principal cap fix. Existing Vaults, Controllers, and Lucky Draw
-instances were not replaced.
+The current Judge core uses separate BTC/HYPE session payout policies. Private
+Game V2 was activated on **2026-12-11**, adding selected-outcome USDC dice while
+preserving legacy interval bets, existing storage, and the refund principal cap.
+Existing Vaults, Controllers, and Lucky Draw instances were not replaced.
 
 ## Scope
 
 This repository contains the deployed governance hub, V5 vaults, liquidity
-controllers, Judge diamond and facets, Scheduled TIE Seed Policy, Pyth oracle
-adapter, Lucky Draw V3,
-and the source files they import.
+controllers, Judge diamond and facets, Session Payout Policy and its inherited
+scheduled calendar, Private Game V2, Pyth oracle adapter, Lucky Draw V3, and the
+source files they import.
 
 Some dependency filenames contain earlier version numbers, including the
 V3/V4 vault base classes and the Lucky Draw V2 Judge reader interface. They
@@ -49,14 +49,15 @@ restrict source use under the license.
 
 ### Bytecode reproduction
 
-The clean build reproduces the active `GovernedBtcScheduledMarketJudgeFacet` and
-both BTC and HYPE `ScheduledTieSeedPolicy` instances. The public
-[release manifest](deployments/hyperevm-20261119.json) records constructor
+The clean build reproduces the active `GovernedBtcSessionPayoutMarketJudgeFacet`,
+`PrivateGameFacetV2`, and both BTC/HYPE `SessionPayoutPolicy` instances. The public
+[release manifest](deployments/hyperevm-20261211.json) records constructor
 arguments, source hashes, creation transactions, and separate template/deployed
 runtime hashes. The verifier fills **only compiler-declared immutable locations**
 using the recorded address/market bindings, then compares every runtime byte,
-including metadata. It also checks mined creation input and the 55 selectors
-currently routed by the Judge diamond.
+including metadata. It also checks the exact mined CREATE2 factory inputs and
+addresses, all 55 core selectors, and the 16 installed Private Game selectors.
+Inherited Private Game ACL functions remain routed through the core facet.
 
 ```sh
 node scripts/verify-production.cjs --offline
@@ -75,7 +76,7 @@ against current routing.
 
 ### Public verification scope
 
-The source closure needed by the active facet and both policy instances is included here, with
+The source closure needed by both active facets and the two policy instances is included here, with
 locked compiler/dependencies. The deployment build used a larger compiler input;
 unused private-project files are omitted, while **full bytecode equality is
 required**. Read-only verification tooling and public chain evidence are included;
@@ -107,9 +108,10 @@ facet; use the historical commit to reproduce the previous facet instance.
 | BTC/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0xAE11841D83Ab52E75475a5BB4aEbc067Bd23A307` |
 | ETH/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0x12E88b379bDFC8392fA604Db7eB428C7aeAD8E04` |
 | HYPE/USD oracle adapter | `PythMarketUsdJudgmentOracleAdapter` | `0xb484346156670BFaA82929A1680D957c71E15A97` |
-| Judge core facet | `GovernedBtcScheduledMarketJudgeFacet` | `0x88796A4E9249BF245a38373De4A576e8b6c06bCF` |
-| BTC scheduled TIE seed policy | `ScheduledTieSeedPolicy` | `0x61cf3DE14f6b9cF59CB5e7517eC40eC2da02999e` |
-| HYPE scheduled TIE seed policy | `ScheduledTieSeedPolicy` | `0x6fc0647d4E8b78c4b37256836F7db929388234a1` |
+| Judge core facet | `GovernedBtcSessionPayoutMarketJudgeFacet` | `0x6b8Cac3e907737BFf3e3C61ca48EB700A68C7202` |
+| Private Game facet | `PrivateGameFacetV2` | `0xd2B49afBea9df7564c49481Bf082d80d07ee2cFa` |
+| BTC session payout policy | `SessionPayoutPolicy` | `0xc53cf3750C6ABcBaC5c49704fE80f01625b41888` |
+| HYPE session payout policy | `SessionPayoutPolicy` | `0xf78b647879cE5edAe11143a118D61442C8b6359f` |
 | Judge loupe facet | `SharedJudgmentDiamondLoupeFacet` | `0x36088D411D4b886408b0769DB96a268b34F8124a` |
 | Judge diamond | `GovernedSharedJudgmentDiamond` | `0xB050D2CA38B2200B0F76E315CbF8f8E85a3820D0` |
 | HYPE Lucky Draw | `AceLuckyDrawV3` | `0x92c4b052348808707A6Eb4D7aF493907B49951dF` |
@@ -117,13 +119,36 @@ facet; use the historical commit to reproduce the previous facet instance.
 
 Deployment transactions and current contract code can be inspected on
 [HyperEVMScan](https://hyperevmscan.io/). The
-[current bytecode check receipt](deployments/bytecode-verification-20261119.json)
-records exact creation/runtime verification and current diamond routing for the
-new facet and both policy instances. This publication does not claim explorer
-source verification for the new BTC facet or BTC policy. The
+[current bytecode check receipt](deployments/bytecode-verification-20261211.json)
+records exact creation/runtime verification and current diamond routing for both
+active facets and the two policy instances. This publication does not claim
+explorer source verification for these new instances. The
 [November 13 explorer receipt](deployments/source-verification-20261113.json)
-applies to the previous facet and the retained HYPE policy only.
+applies only to the historical facet and policy instances named in that receipt.
 Source availability and source verification are not security guarantees.
+
+### Private Game selection upgrade, 2026-12-11
+
+The [executed upgrade](https://hyperevmscan.io/tx/0x04607bad61cd75201e1276ad8bd7d59a1813c72b797f26b6a0feb0e0cbb6e3a0)
+replaced 13 Private Game selectors, added 3 selection selectors, and atomically
+resumed rounds with `unpause(8)` at block `53621111` (2026-12-11 14:26:40 UTC).
+The V2 facet runtime is **13,020 bytes**, hash
+`0x0bcc3ceb8f02732398cc63ca3f0905f5e72350beb297c0f2a6ae5972aca198ed`.
+No initializer, storage migration, or economics/risk configuration call was used.
+
+`placePrivateGameSelectionBet` accepts a mask for modulo 2–40; bit zero denotes
+on-chain outcome 0 (face 1 in the D6 UI). Modulo 41–100 uses an under threshold.
+Empty/full/out-of-range selections are rejected. Existing interval
+entrypoints and V1 history remain compatible. Consumers must recognize both
+`PrivateGameBetPlaced` and `PrivateGameSelectionBetPlaced`, and can read a bet's
+mask through `privateGameBetMask`. A zero stored mask identifies a legacy interval
+bet. The retained V1 source defines the shared storage layout.
+
+The current 24,360-byte core facet and 5,680-byte session payout policies were
+deployed in December and are included in the same reproduction manifest. Each
+round snapshots session economics at creation; historical rounds retain their
+snapshots. Governance may subsequently change configuration. The November source
+snapshot remains available at [public commit 78f2423](https://github.com/ace-defi/ace-contracts-public/tree/78f242307dc06c87612f06c8866f71fb3fdfc315).
 
 ### BTC session policy upgrade, 2026-11-19
 
@@ -251,6 +276,16 @@ replaced while draws are pending. There is no timeout cancellation or automatic
 release path for those pending draws. Rotating a signing key does not recover
 missing preimages. These are existing availability risks, not resolved by this
 source release.
+
+### Private Game operator trust
+
+Private Game uses a server commitment reserved to a player, followed by the
+player's bet and server reveal. It is **not a trustless VRF**. The server knows
+its seed and can selectively withhold a reveal or collude with a player. An
+expired bet can be refunded only under its snapshotted contract rules; a timeout
+refund does not establish operator-independent fairness. Never reuse a server
+seed. Outcomes, payouts, risk limits, and stored selection masks are verifiable
+on-chain; availability still depends on the operator retaining the committed seed.
 
 ### USDC authorization exposure
 
